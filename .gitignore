@@ -46,6 +46,5 @@ Thumbs.db
 
 # Unpublished setup solution; remove this exact rule when ready to publish.
 
-projects/taxi/submission.py
 projects/taxi/evaluate.py
 notebooks/solutions/5_z3.ipynb
