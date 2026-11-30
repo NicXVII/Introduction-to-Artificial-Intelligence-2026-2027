@@ -49,23 +49,72 @@ def solve_planning(env: GridWorld, initial_position, goal_position, walls, tiles
     """
 
     # TODO: Implement your logical planning algorithm.
-    print("Initial position:", env.get_observation())
-    print("Is goal:", env.is_goal())
-    print("Perceive:", env.perceive())
-    print("Acting RIGHT:", env.act(Action.RIGHT))
+   
+    #uso la lungehzzza massima del percorso come upper bound
+    for T in range(len(tiles)):
+
+        solver = Solver()
+        
+        At = {}
+        for t in range(T+1):
+            for (x, y) in tiles:
+                At[(x, y, t)] = Bool(f"At_{x}_{y}_{t}")
+        
+        for t in range(T):
+            for (x, y) in tiles:
+                next_positions = []
+                for action in Action:
+                    dx, dy = 0, 0
+                    if action == Action.UP:
+                        dx, dy = 0, -1
+                    elif action == Action.DOWN:
+                        dx, dy = 0, 1
+                    elif action == Action.LEFT:
+                        dx, dy = -1, 0
+                    elif action == Action.RIGHT:
+                        dx, dy = 1, 0
+                    
+                    new_x, new_y = x + dx, y + dy
+                    if (new_x, new_y) in tiles and (new_x, new_y) not in walls:
+                        next_positions.append((new_x, new_y))
+                solver.add(Implies(At[(x, y, t)], Or([At[(new_x, new_y, t + 1)] for (new_x, new_y) in next_positions])))
+                
+        solver.add(At[(initial_position[0], initial_position[1], 0)])
+        solver.add(At[(goal_position[0], goal_position[1], T)])
+        
+        for t in range(T+1):
+            cells = [At[(x, y, t)] for (x, y) in tiles]
+            solver.add(AtMost(*cells, 1))
+            solver.add(Or(*cells))
+        if solver.check() == sat:
+            model = solver.model()
+            actions_sequence = []
+            current_position = initial_position
+            
+            for t in range(T):
+                for action in Action:
+                    dx, dy = 0, 0
+                    if action == Action.UP:
+                        dx, dy = 0, -1
+                    elif action == Action.DOWN:
+                        dx, dy = 0, 1
+                    elif action == Action.LEFT:
+                        dx, dy = -1, 0
+                    elif action == Action.RIGHT:
+                        dx, dy = 1, 0
+                    
+                    new_x, new_y = current_position[0] + dx, current_position[1] + dy
+                    if (new_x, new_y) in tiles:
+                        if model.evaluate(At[(new_x, new_y, t + 1)]):
+                            actions_sequence.append(action)
+                            current_position = (new_x, new_y)
+                            break
+            
+            return actions_sequence
+        
+    return [] 
     
-    solver = Solver()
-    x = Int('x')
-    y = Int('y')
-    t = Int('t')
-    
-    constrains = []
-    constrains.append(x == initial_position[0])
-    constrains.append(y == initial_position[1])
-    
-    
-     
-    return []
+
 
 
 
