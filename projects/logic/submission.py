@@ -140,9 +140,39 @@ def solve_localization(env: GridWorld, known_map):
     IMPORTANT:
         The actual position must never be accessed directly.
     """
+    # Rappresentazione logica: At[(x, y, t)] e' vera sse l'agente si trova in (x, y) al passo t.
+    # La base di conoscenza (solver) contiene, passo dopo passo:
+    #   - vincolo di unicita': in ogni istante l'agente e' in esattamente una cella libera
+    #   - assiomi sensoriali: At(x,y,t) -> la percezione attesa in (x,y) coincide con quella osservata
+    #   - assiomi di transizione: At(x,y,t) -> At(x',y',t+1), con (x',y') = cella raggiunta con l'azione
+    #     (se la mossa e' illegale l'agente resta fermo)
+    #   - esito della mossa (moved): At(x,y,t) -> (la mossa da (x,y) era legale <-> moved)
+    # Una cella e' candidata al passo t sse KB AND At(x,y,t) e' soddisfacibile.
+    # Correttezza: tutti i vincoli sono veri per la posizione reale, quindi la posizione vera
+    # non viene mai eliminata; moved non aggiunge correttezza ma scarta prima i candidati incoerenti.
+    tiles = [(x, y) for x in range(len(known_map[0])) for y in range(len(known_map)) if known_map[y][x] == 0]
+    solver = Solver()
+    At = {}
+
+    def add_time_step(t, observation):
+        for (x, y) in tiles:
+            At[(x, y, t)] = Bool(f"At_{x}_{y}_{t}")
+        cells = [At[(x, y, t)] for (x, y) in tiles]
+        solver.add(Or(cells))           # almeno una cella
+        solver.add(AtMost(*cells, 1))   # al massimo una cella
+        # assioma sensoriale
+        for (x, y) in tiles:
+            if expected_observation(known_map, x, y) != observation:
+                solver.add(Not(At[(x, y, t)]))
+
+    def consistent_candidates(t):
+        # la cella (x, y) resta candidata se esiste un modello della KB in cui l'agente e' li'
+        return [(x, y) for (x, y) in tiles if solver.check(At[(x, y, t)]) == sat]
+
     hystory = []
-    observation = env.perceive()
-    candidates = [(x, y) for x in range(len(known_map[0])) for y in range(len(known_map)) if known_map[y][x] == 0 and expected_observation(known_map, x, y) == observation]
+    t = 0
+    add_time_step(t, env.perceive())
+    candidates = consistent_candidates(t)
     hystory.append(list(candidates))
 
     last_action = None
@@ -151,19 +181,21 @@ def solve_localization(env: GridWorld, known_map):
         action = best_action(known_map, candidates, last_action)
         last_action = action
         moved = env.act(action)
-        move_candidates = []
-        for (x, y) in candidates:
-            dx, dy = ACTION_DELTAS[action]
-            new_pos = (x + dx, y + dy)
-
-            if moved and is_valid_position(known_map, new_pos[0], new_pos[1]):
-                move_candidates.append(new_pos)
-            else:
-                move_candidates.append((x, y))
-        
-        candidates = move_candidates
         observation = env.perceive()
-        candidates = [(x, y) for (x, y) in candidates if expected_observation(known_map, x, y) == observation]
+
+        add_time_step(t + 1, observation)
+        dx, dy = ACTION_DELTAS[action]
+        for (x, y) in tiles:
+            legal = is_valid_position(known_map, x + dx, y + dy)
+            next_pos = (x + dx, y + dy) if legal else (x, y)
+            # assioma di transizione
+            solver.add(Implies(At[(x, y, t)], At[(next_pos[0], next_pos[1], t + 1)]))
+            # esito della mossa: se la legalita' prevista in (x, y) non coincide con moved, (x, y) e' esclusa
+            if legal != moved:
+                solver.add(Not(At[(x, y, t)]))
+
+        t += 1
+        candidates = consistent_candidates(t)
         hystory.append(list(candidates))
     print("hystory length:", len(hystory), [len(h) for h in hystory])
     return hystory
