@@ -12,11 +12,18 @@ import time
 # CONFIGURATION
 
 # Select the task to solve
-CURRENT_TASK = Task.PLANNING
+CURRENT_TASK = Task.LOCALIZATION
 
 # Rendering configuration
 RENDER = True
 RENDER_DELAY = 0.1
+
+ACTION_DELTAS = {
+    Action.UP: (0, -1),
+    Action.DOWN: (0, 1),
+    Action.LEFT: (-1, 0),
+    Action.RIGHT: (1, 0),
+}
 
 # PLANNING
 def solve_planning(env: GridWorld, initial_position, goal_position, walls, tiles, map):
@@ -48,7 +55,6 @@ def solve_planning(env: GridWorld, initial_position, goal_position, walls, tiles
           a satisfying solution is found.
     """
 
-    # TODO: Implement your logical planning algorithm.
    
     #uso la lungehzzza massima del percorso come upper bound
     for T in range(len(tiles)):
@@ -64,15 +70,7 @@ def solve_planning(env: GridWorld, initial_position, goal_position, walls, tiles
             for (x, y) in tiles:
                 next_positions = []
                 for action in Action:
-                    dx, dy = 0, 0
-                    if action == Action.UP:
-                        dx, dy = 0, -1
-                    elif action == Action.DOWN:
-                        dx, dy = 0, 1
-                    elif action == Action.LEFT:
-                        dx, dy = -1, 0
-                    elif action == Action.RIGHT:
-                        dx, dy = 1, 0
+                    dx, dy = ACTION_DELTAS[action]
                     
                     new_x, new_y = x + dx, y + dy
                     if (new_x, new_y) in tiles and (new_x, new_y) not in walls:
@@ -93,15 +91,7 @@ def solve_planning(env: GridWorld, initial_position, goal_position, walls, tiles
             
             for t in range(T):
                 for action in Action:
-                    dx, dy = 0, 0
-                    if action == Action.UP:
-                        dx, dy = 0, -1
-                    elif action == Action.DOWN:
-                        dx, dy = 0, 1
-                    elif action == Action.LEFT:
-                        dx, dy = -1, 0
-                    elif action == Action.RIGHT:
-                        dx, dy = 1, 0
+                    dx, dy = ACTION_DELTAS[action]
                     
                     new_x, new_y = current_position[0] + dx, current_position[1] + dy
                     if (new_x, new_y) in tiles:
@@ -150,13 +140,86 @@ def solve_localization(env: GridWorld, known_map):
     IMPORTANT:
         The actual position must never be accessed directly.
     """
+    hystory = []
+    observation = env.perceive()
+    candidates = [(x, y) for x in range(len(known_map[0])) for y in range(len(known_map)) if known_map[y][x] == 0 and expected_observation(known_map, x, y) == observation]
+    hystory.append(list(candidates))
 
-    # TODO: Initialize your belief state.
+    last_action = None
+    while len(candidates) > 1:
+        print("Candidates:", candidates)
+        action = best_action(known_map, candidates, last_action)
+        last_action = action
+        moved = env.act(action)
+        move_candidates = []
+        for (x, y) in candidates:
+            dx, dy = ACTION_DELTAS[action]
+            new_pos = (x + dx, y + dy)
 
-    # TODO: Implement logical localization.
+            if moved and is_valid_position(known_map, new_pos[0], new_pos[1]):
+                move_candidates.append(new_pos)
+            else:
+                move_candidates.append((x, y))
+        
+        candidates = move_candidates
+        observation = env.perceive()
+        candidates = [(x, y) for (x, y) in candidates if expected_observation(known_map, x, y) == observation]
+        hystory.append(list(candidates))
+    print("hystory length:", len(hystory), [len(h) for h in hystory])
+    return hystory
 
-    raise NotImplementedError("Localization has not been implemented.")
+def best_action(known_map, candidates, last_action=None):
+    #minimize the number of candidates
+    best = None
+    best_score = float("inf")
+    mobility = {}
+    for action in Action:
+        valid_position = 0
+        dx, dy = ACTION_DELTAS[action]
+        observation_groups = {}
+        for x, y in candidates:
+            next_pos = (x + dx, y + dy)
+            if not is_valid_position(known_map, *next_pos):
+                next_pos = (x, y)
+            else:
+                valid_position += 1
+            expected = tuple(expected_observation(known_map, *next_pos))
+            observation_groups[expected] = observation_groups.get(expected, 0) + 1
+        score = max(observation_groups.values(), default=0)
+        mobility[action] = valid_position
+        if score < best_score:
+            best, best_score = action, score
+    if best_score == len(candidates):
+        # se nessuna azione separa i candidati, mi muovo dove si muovono più candidati;
+        # evito l'azione opposta all'ultima per non oscillare
+        opposite = OPPOSITE_ACTION.get(last_action)
+        allowed = {a: m for a, m in mobility.items() if a != opposite}
+        if max(allowed.values()) == 0:  # vicolo cieco: l'unica mossa possibile è tornare indietro
+            allowed = mobility
+        return max(allowed, key=allowed.get)
+    return best
 
+OPPOSITE_ACTION = {
+    Action.UP: Action.DOWN,
+    Action.DOWN: Action.UP,
+    Action.LEFT: Action.RIGHT,
+    Action.RIGHT: Action.LEFT,
+}
+
+def is_valid_position(known_map, x, y):
+    return 0 <= x < len(known_map[0]) and 0 <= y < len(known_map) and known_map[y][x] == 0
+
+
+def expected_observation(known_map, x, y):
+    observation = []
+    directions = [(0, -1), (0, 1), (-1, 0), (1, 0)]   # UP, DOWN, LEFT, RIGHT
+    for dx, dy in directions:
+        nx, ny = x + dx, y + dy #sommo la direzione a posizione attuale  e controllo che sia dentro la mappa
+        if 0 <= nx < len(known_map[0]) and 0 <= ny < len(known_map): 
+            observation.append(known_map[ny][nx])
+        else:
+            observation.append(-1) 
+    return observation
 # MAPPING
 def solve_mapping(env: GridWorld, starting_position,
                   grid_width, grid_height):
@@ -196,9 +259,6 @@ def solve_mapping(env: GridWorld, starting_position,
         Do not access the actual map directly.
     """
 
-    # TODO: Initialize your internal map.
-
-    # TODO: Implement logical mapping and exploration.
 
     raise NotImplementedError("Mapping has not been implemented.")
 
