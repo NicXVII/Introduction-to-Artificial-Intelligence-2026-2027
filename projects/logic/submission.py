@@ -7,12 +7,13 @@
 from logic.environment import GridWorld, Task, Action, RenderMode
 from z3 import *
 import time
+from collections import deque
 
 
 # CONFIGURATION
 
 # Select the task to solve
-CURRENT_TASK = Task.LOCALIZATION
+CURRENT_TASK = Task.MAPPING
 
 # Rendering configuration
 RENDER = True
@@ -169,11 +170,11 @@ def solve_localization(env: GridWorld, known_map):
         # la cella (x, y) resta candidata se esiste un modello della KB in cui l'agente e' li'
         return [(x, y) for (x, y) in tiles if solver.check(At[(x, y, t)]) == sat]
 
-    hystory = []
+    history = []
     t = 0
     add_time_step(t, env.perceive())
     candidates = consistent_candidates(t)
-    hystory.append(list(candidates))
+    history.append(list(candidates))
 
     last_action = None
     while len(candidates) > 1:
@@ -196,9 +197,9 @@ def solve_localization(env: GridWorld, known_map):
 
         t += 1
         candidates = consistent_candidates(t)
-        hystory.append(list(candidates))
-    print("hystory length:", len(hystory), [len(h) for h in hystory])
-    return hystory
+        history.append(list(candidates))
+    print("history length:", len(history), [len(h) for h in history])
+    return history
 
 def best_action(known_map, candidates, last_action=None):
     #minimize the number of candidates
@@ -252,6 +253,10 @@ def expected_observation(known_map, x, y):
         else:
             observation.append(-1) 
     return observation
+
+
+
+
 # MAPPING
 def solve_mapping(env: GridWorld, starting_position,
                   grid_width, grid_height):
@@ -291,9 +296,136 @@ def solve_mapping(env: GridWorld, starting_position,
         Do not access the actual map directly.
     """
 
+    print("Grid dimensions:", grid_width, "x", grid_height, "y", "starting position:", starting_position)
+    perception = env.perceive()
+    print("Initial perception:", perception)
+    solver = Solver()
+    known_map = [[-1 for _ in range(grid_width)] for _ in range(grid_height)] #all' inizio non conosco niente 
+    pos = starting_position
+    known_map[pos[1]][pos[0]] = 0  
+    Wall = {}
+    history = []
+    for x in range(grid_width):
+        for y in range(grid_height):
+            Wall[x, y] = Bool(f"Wall_{x}_{y}")
 
-    raise NotImplementedError("Mapping has not been implemented.")
+    solver.add(Not(Wall[starting_position]))   
 
+    known = {starting_position}
+    add_perception(solver, Wall, pos, perception, grid_width, grid_height,known)
+    update_map(solver, Wall, known_map, known)
+    history.append([row[:] for row in known_map])    
+    while True:
+        frontier = find_frontier(known_map, grid_width, grid_height)
+        if not frontier:
+            break
+        
+        optimal_path = None #searching the shortest path using BFS lenght
+        for cell in frontier:
+            path = path_to_cell(known_map, grid_width, grid_height, pos, cell)
+            if path is not None and (optimal_path is None or len(path) < len(optimal_path)):
+                optimal_path = path
+        if optimal_path is None:
+            print("No path to any frontier cell found. Stopping exploration.")
+            break
+        
+        for action in optimal_path:
+            moved = env.act(action)
+            pos = (pos[0] + ACTION_DELTAS[action][0], pos[1] + ACTION_DELTAS[action][1]) if moved else pos
+            perception = env.perceive()
+            add_perception(solver, Wall, pos, perception, grid_width, grid_height,known)
+            for x in range(grid_width):
+                for y in range(grid_height):
+                    status = cell_status(solver, Wall, (x, y))
+                    if status != -1:
+                        known_map[y][x] = status
+                        
+            history.append([row[:] for row in known_map])
+    
+    print("Final known map:")
+    for row in known_map:
+        print(row)
+    return history
+
+
+
+def update_map(solver, Wall, known_map, known):
+    for x,y in known:
+        status = cell_status(solver, Wall, (x, y))
+        if status != -1:
+            known_map[y][x] = status
+def add_perception(solver, Wall, pos, obs, w, h,known):
+    #data la mia posizione attuale e la percezione, in base alle azioni aggiungo vincoli alle celle adiacenti
+    x, y = pos
+    directions = [(0, -1), (0, 1), (-1, 0), (1, 0)]  # UP, DOWN, LEFT, RIGHT
+    for action, value in zip(Action, obs):
+        dx, dy = ACTION_DELTAS[action]
+        nx, ny = pos[0] + dx, pos[1] + dy
+        if 0 <= nx < w and 0 <= ny < h:
+            if (nx, ny) in known: 
+                continue
+            known.add((nx, ny))
+            if value == 1:
+                solver.add(Wall[(nx, ny)])
+            elif value == 0:
+                solver.add(Not(Wall[(nx, ny)]))
+                
+                
+def cell_status(solver,Wall,cell):
+    can_wall = solver.check(Wall[cell])
+    can_free = solver.check(Not(Wall[cell]))
+    if can_wall == sat and can_free == sat:
+        return -1
+    if can_free == unsat:      # non può essere libera
+        return 1
+    if can_wall == unsat:      # non può essere muro
+        return 0
+        
+        
+def find_frontier(known_map,w,h):
+    frontier = []
+   #torno celle non libere con vicino non esplorato
+    for x in range(w):
+        for y in range(h):
+            if known_map[y][x] == 0:  # free cell
+                
+                for dx, dy in ACTION_DELTAS.values():
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and known_map[ny][nx] == -1:
+                        frontier.append((x, y))
+                        
+    return frontier
+    
+def path_to_cell(known_map, w, h, start, target):
+    # BFS da start, passando solo per celle con known_map[y][x] == 0
+    # dizionario  parent[(x,y)] = (cella_precedente, azione)
+    # alla fine ricostruisco il percorso dal target allo start
+    queue = deque([start])
+    visited = {start}
+    parent = {start: None}
+    while queue:
+        current = queue.popleft()
+        if current == target:
+            break
+        for action in Action:
+            dx, dy = ACTION_DELTAS[action]
+            next_pos = (current[0] + dx, current[1] + dy)
+            if 0 <= next_pos[0] < w and 0 <= next_pos[1] < h and known_map[next_pos[1]][next_pos[0]] == 0 and next_pos not in visited:
+                visited.add(next_pos)
+                parent[next_pos] = (current, action)
+                queue.append(next_pos)
+    else:
+        return None  # target non raggiungibile
+
+    # ricostruisco il percorso
+    path = []
+    while target != start:
+        target, action = parent[target]
+        path.append(action)
+    path.reverse()
+    return path
+
+    
 
 # VISUALIZATION UTILITIES
 def visualize_planning(env: GridWorld, actions):
