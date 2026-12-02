@@ -341,13 +341,13 @@ def solve_mapping(env: GridWorld, starting_position,
                         known_map[y][x] = status
                         
             history.append([row[:] for row in known_map])
-    update_free_cells_finalStatus(known_map)
+    mark_unexplored_as_walls(known_map)
     print("Final known map:")
     for row in known_map:
         print(row)
     return history
 
-def update_free_cells_finalStatus(known_map):
+def mark_unexplored_as_walls(known_map):
     #after the exploration, unkown cells are considered walls
     for y in range(len(known_map)):
         for x in range(len(known_map[0])):
