@@ -82,7 +82,7 @@ class Evaluator:
     def evaluate(self, position: Position) -> int:
         """Score from the point of view of the player to move.
         Must always be smaller in magnitude than any real win."""
-        raise NotImplementedError
+        return 0
 
 
 class TranspositionTable:
@@ -106,8 +106,10 @@ class SearchTimeout(Exception):
 
 
 class Searcher:
+    WIN = 1000000  # Arbitrary large value for a win
+    ORDER = (3, 2, 4, 1, 5, 0, 6)
     """Negamax with alpha-beta pruning, driven by iterative deepening."""
-
+    
     def __init__(self, evaluator: Evaluator, table: TranspositionTable, time_limit: float):
         self.evaluator = evaluator
         self.table = table
@@ -117,11 +119,53 @@ class Searcher:
     def best_move(self, position: Position) -> int:
         """Search depth 1, 2, 3, ... and return the best column of the last
         COMPLETED depth."""
-        raise NotImplementedError
+        depht = 4
+        
+        best_col = self._ordered_moves(position)[0]  # Default to the first legal move
+        
+        for depth in range(1, depht + 1):
+            alpha = -self.WIN
+            beta = self.WIN
+            best_score = -self.WIN
+            self.deadline = time.time() + self.time_limit
+            try:
+                for col in self._ordered_moves(position):
+                    if position.can_play(col) and position.is_winning_move(col) :
+                        return col
+                   
+                    score = -self._negamax(position.play(col), depth - 1, -beta, -alpha)
+                    if score > best_score:
+                        best_score = score
+                        best_col = col
+                    alpha = max(alpha, score)
+            except SearchTimeout:
+                break
+        return best_col
+       
 
     def _negamax(self, position: Position, depth: int, alpha: int, beta: int) -> int:
         """Value of the position for the player to move."""
-        raise NotImplementedError
+        best = -self.WIN
+        if position.is_full():
+            return 0 #draw
+        
+        for col in self.ORDER:
+            if position.can_play(col):
+                if position.is_winning_move(col):
+                    return self.WIN - position.moves  # faster wins are better
+        
+        if depth == 0:
+            return self.evaluator.evaluate(position)
+        
+        for move in self._ordered_moves(position):
+            child = position.play(move)
+            score = -self._negamax(child, depth - 1, -beta, -alpha) 
+            best = max(best, score)
+            alpha = max(alpha,score)
+            if alpha >= beta:
+                break
+        return best
+            
 
     def _ordered_moves(self, position: Position, first: int | None = None) -> list[int]:
         """Legal columns, most promising first."""
