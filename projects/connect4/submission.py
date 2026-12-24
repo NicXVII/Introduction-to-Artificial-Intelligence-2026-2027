@@ -78,11 +78,58 @@ class Position:
 
 class Evaluator:
     """Heuristic for non-terminal positions at the depth limit."""
+    def __init__(self):
+        self.windows = []
+        # orizzontale 
+        for r in range(ROWS):
+            for c in range(COLS - 3):
+                self.windows.append(tuple((r, c + i) for i in range(4)))
+        #verticale     
+        for c in range(COLS):
+            for r in range(ROWS - 3):
+                self.windows.append(tuple((r + i, c) for i in range(4)))
+        #diagonale sinistra
+        for r in range(ROWS - 3):
+            for c in range(COLS - 3):
+                self.windows.append(tuple((r + i, c + i) for i in range(4)))
+
+        #diagonale destra
+        for r in range(ROWS - 3):
+            for c in range(3, COLS):
+                self.windows.append(tuple((r + i, c - i) for i in range(4)))
 
     def evaluate(self, position: Position) -> int:
         """Score from the point of view of the player to move.
         Must always be smaller in magnitude than any real win."""
-        return 0
+        score = 0
+        me = position.player_to_move()
+        grid = position.board.tolist()
+        
+        
+        for window in self.windows:
+            values = [grid[r][c] for r, c in window]
+            mine = values.count(me)
+            theirs = values.count(3 - me)
+
+            if mine == 3 and theirs == 0:
+                score += 10_000
+            elif mine == 2 and theirs == 0:
+                score += 2_500
+            elif mine == 1 and theirs == 0:
+                score += 500
+            elif mine == 0 and theirs == 3:
+                score -= 10_000
+            elif mine == 0 and theirs == 2:
+                score -= 2_500
+            elif mine == 0 and theirs == 1:
+                score -= 500
+        centrale = COLS // 2
+        for r in range(ROWS):
+            if grid[r][centrale] == me:
+                score += 100
+            elif grid[r][centrale] == 3 - me:
+                score -= 100
+        return score
 
 
 class TranspositionTable:
