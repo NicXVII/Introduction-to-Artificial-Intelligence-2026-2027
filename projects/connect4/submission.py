@@ -79,6 +79,7 @@ class Position:
 class Evaluator:
     """Heuristic for non-terminal positions at the depth limit."""
     def __init__(self):
+        """Precompute all windows of four squares on the board."""
         self.windows = []
         # orizzontale 
         for r in range(ROWS):
@@ -99,8 +100,7 @@ class Evaluator:
                 self.windows.append(tuple((r + i, c - i) for i in range(4)))
 
     def evaluate(self, position: Position) -> int:
-        """Score from the point of view of the player to move.
-        Must always be smaller in magnitude than any real win."""
+        """Score from the point of view of the player to move."""
         score = 0
         me = position.player_to_move()
         grid = position.board.tolist()
@@ -114,13 +114,13 @@ class Evaluator:
             if mine == 3 and theirs == 0:
                 score += 10_000
             elif mine == 2 and theirs == 0:
-                score += 4_000
+                score += 2_500
             elif mine == 1 and theirs == 0:
                 score += 500
             elif mine == 0 and theirs == 3:
                 score -= 10_000
             elif mine == 0 and theirs == 2:
-                score -= 4_000
+                score -= 2_500
             elif mine == 0 and theirs == 1:
                 score -= 500
         centrale = COLS // 2
@@ -140,9 +140,10 @@ class SearchTimeout(Exception):
 
 
 class Searcher:
-    WIN = 1000000  # Arbitrary large value for a win
-    ORDER = (3, 2, 4, 1, 5, 0, 6)
     """Negamax with alpha-beta pruning, driven by iterative deepening."""
+
+    WIN = 1000000  # large value for a win
+    ORDER = (3, 2, 4, 1, 5, 0, 6)
     
     def __init__(self, evaluator: Evaluator, time_limit: float):
         self.evaluator = evaluator
@@ -166,7 +167,7 @@ class Searcher:
                     if position.can_play(col) and position.is_winning_move(col) :
                         return col
                    
-                    score = -self._negamax(position.play(col), depth - 1, -beta, -alpha)
+                    score = -self._negamax(position.play(col), depth - 1, -beta, -alpha) #recursive call to negamax with the child position
                     if score > best_score:
                         best_score = score
                         best_col = col
