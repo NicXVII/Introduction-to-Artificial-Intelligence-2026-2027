@@ -119,21 +119,21 @@ class Searcher:
     def best_move(self, position: Position) -> int:
         """Search depth 1, 2, 3, ... and return the best column of the last
         COMPLETED depth."""
-        depht = 4
+        max_depth = ROWS*COLS - position.moves  # Maximum depth is the number of empty squares
         
         best_col = self._ordered_moves(position)[0]  # Default to the first legal move
-        
-        for depth in range(1, depht + 1):
+        self.deadline = time.time() + self.time_limit
+
+        for depth in range(1, max_depth + 1):
             alpha = -self.WIN
             beta = self.WIN
             best_score = -self.WIN
-            self.deadline = time.time() + self.time_limit
             try:
-                for col in self._ordered_moves(position):
+                for col in self._ordered_moves(position, first=best_col):
                     if position.can_play(col) and position.is_winning_move(col) :
                         return col
                    
-                    score = -self._negamax(position.play(col), depth - 1, -beta, -alpha)
+                    score = -self._negamax(position.play(col), max_depth - 1, -beta, -alpha)
                     if score > best_score:
                         best_score = score
                         best_col = col
@@ -145,6 +145,8 @@ class Searcher:
 
     def _negamax(self, position: Position, depth: int, alpha: int, beta: int) -> int:
         """Value of the position for the player to move."""
+        if time.time() > self.deadline:
+            raise SearchTimeout
         best = -self.WIN
         if position.is_full():
             return 0 #draw
@@ -169,7 +171,13 @@ class Searcher:
 
     def _ordered_moves(self, position: Position, first: int | None = None) -> list[int]:
         """Legal columns, most promising first."""
-        raise NotImplementedError
+        # Center columns take part in more lines of four, so they are tried first:
+        # good moves early give more alpha-beta cuts.
+        moves = [col for col in self.ORDER if position.can_play(col)]
+        if first is not None and first in moves:
+            moves.remove(first)
+            moves.insert(0, first)
+        return moves
 
 
 class Agent():
