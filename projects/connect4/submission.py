@@ -114,13 +114,13 @@ class Evaluator:
             if mine == 3 and theirs == 0:
                 score += 10_000
             elif mine == 2 and theirs == 0:
-                score += 2_500
+                score += 4_000
             elif mine == 1 and theirs == 0:
                 score += 500
             elif mine == 0 and theirs == 3:
                 score -= 10_000
             elif mine == 0 and theirs == 2:
-                score -= 2_500
+                score -= 4_000
             elif mine == 0 and theirs == 1:
                 score -= 500
         centrale = COLS // 2
@@ -132,19 +132,6 @@ class Evaluator:
         return score
 
 
-class TranspositionTable:
-    """Cache of positions already searched."""
-    def __init__(self):
-        self.table = {}
-
-    def get(self, key: bytes):
-        """Return (depth, value, flag, best_col) or None."""
-        return self.table.get(key)
-        
-
-    def store(self, key: bytes, depth: int, value: int, flag: str, best_col: int) -> None:
-        """flag: 'EXACT', 'LOWER' or 'UPPER' (alpha-beta often yields only a bound)."""
-        self.table[key] = (depth, value, flag, best_col)
 
 
 class SearchTimeout(Exception):
@@ -157,9 +144,8 @@ class Searcher:
     ORDER = (3, 2, 4, 1, 5, 0, 6)
     """Negamax with alpha-beta pruning, driven by iterative deepening."""
     
-    def __init__(self, evaluator: Evaluator, table: TranspositionTable, time_limit: float):
+    def __init__(self, evaluator: Evaluator, time_limit: float):
         self.evaluator = evaluator
-        self.table = table
         self.time_limit = time_limit
         self.deadline = 0.0
 
@@ -180,7 +166,7 @@ class Searcher:
                     if position.can_play(col) and position.is_winning_move(col) :
                         return col
                    
-                    score = -self._negamax(position.play(col), max_depth - 1, -beta, -alpha)
+                    score = -self._negamax(position.play(col), depth - 1, -beta, -alpha)
                     if score > best_score:
                         best_score = score
                         best_col = col
@@ -231,7 +217,7 @@ class Agent():
 
     def __init__(self, game):  # DO NOT CHANGE THE DEFINITION
         self.env = game
-        self.searcher = Searcher(Evaluator(), TranspositionTable(), time_limit=1.0)
+        self.searcher = Searcher(Evaluator(), time_limit=1.0)
 
     def act(self, game):  # DO NOT CHANGE THE DEFINITION
         # Use `game`, not self.env: the runner plays on a different object.
