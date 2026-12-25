@@ -25,7 +25,7 @@ Metti tutto nel costruttore di `CatWorld`, perché ogni esperimento cambia uno d
 |---|---|
 | `level_reward` | `[-100, -10, -1, 1, 2, 3]` |
 | `slip` | 0.2 |
-| `p_decay` | 0.05 |
+| `p_decay` | 0.1 |
 | `p_cold_terrace`, `p_cold_window` | 0.4, 0.15 |
 | `p_return`, `p_leave` | 0.1, 0.1 |
 | `max_steps` | 200 |

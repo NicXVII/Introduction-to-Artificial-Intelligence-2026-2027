@@ -63,7 +63,7 @@ class CatWorld(gym.Env):
         self,
         level_reward=DEFAULT_LEVEL_REWARD,
         slip=0.2,
-        p_decay=0.05,
+        p_decay=0.1,
         p_cold_terrace=0.4,
         p_cold_window=0.15,
         p_return=0.1,
