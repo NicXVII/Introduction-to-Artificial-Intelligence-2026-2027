@@ -4,7 +4,7 @@ import math
 
 from gymnasium.utils.env_checker import check_env
 
-from environment import CUDDLE, EAT, PLAY, CatWorld
+from environment import CUDDLE, EAT, PLAY, SLEEP, CatWorld
 
 SMALL = (-100, -10, 3)  # L = 2
 NO_EVENTS = {"p_decay": 0, "p_return": 0, "p_leave": 0}
@@ -62,6 +62,23 @@ def test_actions_without_effect():
     for state, action in cases:
         s = env.encode(state)
         assert env.transitions(s, action) == {s: 1.0}
+
+
+def test_warmth_loss():
+    env = CatWorld()
+
+    def p_loss(place, action):
+        s = env.encode((cell(env, place), 3, 3, 1, 3, 0))
+        outcomes = env.transitions(s, action)
+        return sum(p for s2, p in outcomes.items() if env.decode(s2)[4] < 3)
+
+    # Una sola probabilità per cella: non si somma a p_decay
+    assert math.isclose(p_loss("T", PLAY), 0.4)
+    assert math.isclose(p_loss("W", PLAY), 0.15)
+    assert math.isclose(p_loss("C", SLEEP), 0.05)
+    assert math.isclose(p_loss("R", EAT), 0.05)
+    # Al termosifone DORMI modifica il calore, quindi non cala
+    assert p_loss("R", SLEEP) == 0
 
 
 def test_step_matches_transitions():

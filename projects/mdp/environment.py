@@ -12,7 +12,7 @@ LAYOUT = [
     ".#..#",
     "..#.T",
     "D...T",
-    "G...F",
+    "F...G",
 ]
 ROWS, COLS = len(LAYOUT), len(LAYOUT[0])
 
@@ -194,8 +194,13 @@ class CatWorld(gym.Env):
         # Combinazioni che portano allo stesso s2 si sommano.
         result = {}
         for p_cell, cell2 in cell_outcomes:
-            # 2. Calore, in base alla cella di arrivo
-            p_cold = self.p_cold.get(self.cell_type[cell2], 0.0)
+            # 2. Calore, in base alla cella di arrivo: una sola probabilità,
+            #    p_decay fuori da terrazzo e finestra. Non cala se l'azione
+            #    l'ha modificato.
+            if WARMTH in effects:
+                p_cold = self.p_decay
+            else:
+                p_cold = self.p_cold.get(self.cell_type[cell2], self.p_decay)
             for p_bars, bars2 in self._maybe_decrease(bar_outcomes, WARMTH, p_cold):
                 # 5. Taglio fra 0 e L
                 clipped = [min(max(b, 0), self.L) for b in bars2]
