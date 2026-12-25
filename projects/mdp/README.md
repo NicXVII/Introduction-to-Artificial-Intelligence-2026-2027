@@ -69,20 +69,20 @@ Peggiora gradualmente, così il gatto si accorge del pericolo prima che una barr
 
 ### Orizzonte
 
-Il compito è continuo: non ci sono goal state né stati terminali. Il discount è $\gamma = 0.95$. Nelle simulazioni gli episodi vengono troncati dopo 200 passi.
+Il compito è continuo: non ci sono goal state né stati terminali. Il discount è $\gamma = 0.95$. Nelle demo gli episodi vengono troncati dopo 200 passi, nelle misure degli esperimenti dopo 20.000.
 
 ## Installazione e uso
 
 Serve Python 3.12 o successivo.
 
 ```bash
-pip install gymnasium==1.3.0 numpy==2.5.3 pygame==2.6.1 matplotlib==3.11.2
+pip install gymnasium==1.3.0 numpy==2.5.3 pygame==2.6.1
 
 python test_model.py     # controlli sul modello
 python run.py            # animazione del gatto che segue la policy
 python run.py --small    # barre corte (L = 2), parte quasi subito
 python run.py --agent q  # policy imparata con Q-learning
-python experiments.py    # esegue gli esperimenti e salva i grafici
+python experiments.py    # misure per gli esperimenti
 ```
 
 ## Struttura
@@ -92,7 +92,7 @@ python experiments.py    # esegue gli esperimenti e salva i grafici
 | `environment.py` | `CatWorld`, ambiente Gymnasium con il modello e il disegno |
 | `agents.py` | value iteration e Q-learning |
 | `run.py` | demo animata |
-| `experiments.py` | esperimenti e grafici |
+| `experiments.py` | misure per gli esperimenti |
 | `test_model.py` | controlli sul modello |
 
 ## Esperimenti
@@ -103,7 +103,7 @@ Salvo dove indicato: policy ottima da value iteration, $\gamma = 0.95$, media su
 |---|---|---|---|
 | Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | _non registrata_ | sempre sotto l'1% |
 | Con una penalità più alta diventa più prudente? | $f(0)$ | _da compilare_ | _da compilare_ |
-| Aspetta Nicolas o si arrangia da solo? | `p_return` | _non registrata_ | divano da 7.3% a 10.7% |
+| Aspetta Nicolas o si arrangia da solo? | `p_return` | diminuisce | cresce: da 6.3% a 10.1% con Nicolas fuori |
 | Come si comporta un gatto miope? | $\gamma$ | _da compilare_ | _da compilare_ |
 | Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | _da compilare_ | _da compilare_ |
 
@@ -118,18 +118,28 @@ In questa mappa il terrazzo resta sotto l'1% in tutte le prove. A parità di fre
 
 ### Presenza di Nicolas
 
-| `p_return` | Divano, media | Min | Max |
-|---|---|---|---|
-| 0.02 | 7.3% | 7.0% | 7.6% |
-| 0.1 | 9.2% | 9.0% | 9.5% |
-| 0.3 | 10.6% | 10.3% | 10.8% |
-| 0.5 | 10.7% | 10.4% | 10.9% |
+Percentuale di passi sul divano, separando Nicolas fuori e in casa (20 seed da 20.000 passi, media ± 2 errori standard).
 
-_Interpretazione da compilare._
+| `p_return` | Nicolas fuori | Nicolas in casa |
+|---|---|---|
+| 0.0 | 6.32% ± 0.08 | - |
+| 0.02 | 6.84% ± 0.08 | 10.33% ± 0.25 |
+| 0.1 | 7.63% ± 0.12 | 10.83% ± 0.16 |
+| 0.3 | 9.41% ± 0.24 | 10.92% ± 0.11 |
+| 0.5 | 10.08% ± 0.21 | 10.92% ± 0.12 |
+
+Con `p_return` = 0 Nicolas non rientra, quindi il 6.32% è il solo passaggio verso la ciotola. Con Nicolas fuori la percentuale cresce fino al 10.08%: il gatto lo aspetta di più quando torna prima. Con Nicolas in casa, da `p_return` = 0.1 la percentuale resta quasi invariata (da 10.83% a 10.92%).
+
+La prima misura contava insieme passaggio, attesa e coccole: per distinguerli è servito separare i due casi e aggiungere il controllo con `p_return` = 0.
 
 ## Conclusioni
 
-_Da compilare._
+Conclusioni provvisorie, basate sui due esperimenti svolti.
+
+- Il terrazzo resta marginale: un premio più alto non ne cambia l'uso e un freddo meno probabile lo aumenta di poco, restando sotto l'1%.
+- Il gatto tiene conto di quanto spesso torna Nicolas: più il rientro è probabile, più resta sul divano mentre lui è fuori.
+
+Limiti: i risultati valgono per questa mappa e questi parametri; l'attesa è dedotta dall'eccesso rispetto al solo passaggio, non osservata direttamente.
 
 ## Riferimenti
 

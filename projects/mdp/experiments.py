@@ -1,6 +1,7 @@
 import environment
 from agents import Model, value_iteration
 from collections import Counter
+from statistics import mean, stdev
 
 def misura(env, seeds, passi=20_000):
     _, policy = value_iteration(Model(env))
@@ -18,10 +19,40 @@ def misura(env, seeds, passi=20_000):
         results.append((quote, totale / passi))
     return results
 
+def misura_divano(env, seeds, passi=20_000):
+    _, policy = value_iteration(Model(env))
+    risultati = []
+    for seed in seeds:
+        s, _ = env.reset(seed=seed)
+        tempo, divano = Counter(), Counter()
+        for _ in range(passi):
+            s, *_ = env.step(policy[s])
+            cella, *_, nicolas = env.decode(s)
+            casa = bool(nicolas)
+            tempo[casa] += 1
+            if env.cell_type[cella] == "D":
+                divano[casa] += 1
+        risultati.append({c: 100 * divano[c] / tempo[c] for c in tempo})
+    return risultati
+
+
 env = environment.CatWorld(max_steps=20_000)
-for ritorno in (0.02, 0.1, 0.3, 0.5):
+"""for ritorno in (0.02, 0.1, 0.3, 0.5):
     env = environment.CatWorld(max_steps=20_000, p_return=ritorno)
     risultati = misura(env, seeds=range(5))
     d = [quote.get("D", 0) for quote, _ in risultati]
     print(f"p_return={ritorno}: divano {sum(d) / len(d):.1f}% "
-          f"(min {min(d):.1f}, max {max(d):.1f})")
+          f"(min {min(d):.1f}, max {max(d):.1f})")"""
+          
+          
+for ritorno in (0.0, 0.02, 0.1, 0.3, 0.5):
+    env = environment.CatWorld(max_steps=20_000, p_return=ritorno)
+    risultati = misura_divano(env, seeds=range(20))
+    riga = f"p_return={ritorno}:"
+    for casa, nome in ((False, "fuori"), (True, "in casa")):
+        if ritorno == 0 and casa:
+            continue  # Nicolas non rientra mai
+        v = [r[casa] for r in risultati]
+        errore = 2 * stdev(v) / len(v) ** 0.5
+        riga += f"  {nome} {mean(v):.2f}% ± {errore:.2f}"
+    print(riga)
