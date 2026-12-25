@@ -15,9 +15,13 @@ def misura(env, seeds, passi=20_000):
             totale += r
         
         quote = {k: 100 * n / passi for k, n in luoghi.items()}
-        results.append((luoghi, totale / passi))    # % per luogo e reward medio
+        results.append((quote, totale / passi))
     return results
 
-env = environment.CatWorld(max_steps=20_000, p_decay=0.1)
-for luoghi, reward in misura(env, seeds=[0]):
-    print(luoghi, reward)
+env = environment.CatWorld(max_steps=20_000)
+for ritorno in (0.02, 0.1, 0.3, 0.5):
+    env = environment.CatWorld(max_steps=20_000, p_return=ritorno)
+    risultati = misura(env, seeds=range(5))
+    d = [quote.get("D", 0) for quote, _ in risultati]
+    print(f"p_return={ritorno}: divano {sum(d) / len(d):.1f}% "
+          f"(min {min(d):.1f}, max {max(d):.1f})")

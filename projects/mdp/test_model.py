@@ -65,7 +65,7 @@ def test_actions_without_effect():
 
 
 def test_warmth_loss():
-    env = CatWorld()
+    env = CatWorld(p_decay=0.05)
 
     def p_loss(place, action):
         s = env.encode((cell(env, place), 3, 3, 1, 3, 0))

@@ -69,6 +69,8 @@ class CatWorld(gym.Env):
         p_return=0.1,
         p_leave=0.1,
         max_steps=200,
+        fun_terrace=3,
+        
         render_mode=None
     ):
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
@@ -82,6 +84,7 @@ class CatWorld(gym.Env):
         self.p_return = p_return
         self.p_leave = p_leave
         self.max_steps = max_steps
+        self.fun_terrace = fun_terrace
         self.render_mode = render_mode
 
         # Celle libere, numerate per righe
@@ -156,7 +159,7 @@ class CatWorld(gym.Env):
         if action == SLEEP and place == "R":
             return {ENERGY: 1, WARMTH: 1}
         if action == PLAY and place == "T":
-            return {FUN: 3}
+            return {FUN: self.fun_terrace}
         if action == PLAY and place == "W":
             return {FUN: 2}
         if action == PLAY and place == "G" and energy > 0:

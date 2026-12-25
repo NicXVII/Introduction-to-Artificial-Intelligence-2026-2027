@@ -24,7 +24,7 @@ C . W . R      C cuccia     R termosifone
 . # . . #      W finestra   T terrazzo
 . . # . T      D divano     G giochi
 D . . . T      F ciotola    # muro
-G . . . F
+F . . . G
 ```
 
 ### Azioni
@@ -48,10 +48,10 @@ Le barre restano sempre fra 0 e 5.
 
 | Evento | Probabilità a ogni passo |
 |---|---|
-| sazietà, energia e divertimento calano di 1 (ognuna per conto suo, se l'azione non l'ha modificata) | 0.05 |
+| sazietà, energia e divertimento calano di 1 (ognuna per conto suo, se l'azione non l'ha modificata) | 0.1 |
 | calore -1 sul terrazzo | 0.4 |
 | calore -1 alla finestra | 0.15 |
-| calore -1 nel resto della casa (se l'azione non l'ha modificato) | 0.05 |
+| calore -1 nel resto della casa (se l'azione non l'ha modificato) | 0.1 |
 | Nicolas esce, se è in casa | 0.1 |
 | Nicolas rientra, se è fuori | 0.1 |
 
@@ -78,7 +78,10 @@ Serve Python 3.12 o successivo.
 ```bash
 pip install gymnasium==1.3.0 numpy==2.5.3 pygame==2.6.1 matplotlib==3.11.2
 
+python test_model.py     # controlli sul modello
 python run.py            # animazione del gatto che segue la policy
+python run.py --small    # barre corte (L = 2), parte quasi subito
+python run.py --agent q  # policy imparata con Q-learning
 python experiments.py    # esegue gli esperimenti e salva i grafici
 ```
 
@@ -94,13 +97,35 @@ python experiments.py    # esegue gli esperimenti e salva i grafici
 
 ## Esperimenti
 
+Salvo dove indicato: policy ottima da value iteration, $\gamma = 0.95$, media su 5 seed da 20.000 passi ciascuno.
+
 | Domanda | Parametro | Previsione | Risultato |
 |---|---|---|---|
-| Quanto deve essere freddo il terrazzo perché smetta di uscire? | prob. di perdere calore | _da compilare_ | _da compilare_ |
+| Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | _non registrata_ | sempre sotto l'1% |
 | Con una penalità più alta diventa più prudente? | $f(0)$ | _da compilare_ | _da compilare_ |
-| Aspetta Nicolas o si arrangia da solo? | prob. di rientro | _da compilare_ | _da compilare_ |
+| Aspetta Nicolas o si arrangia da solo? | `p_return` | _non registrata_ | divano da 7.3% a 10.7% |
 | Come si comporta un gatto miope? | $\gamma$ | _da compilare_ | _da compilare_ |
-| Quanta esperienza serve al Q-learning per avvicinarsi all'ottimo? | $\varepsilon$, numero di passi | _da compilare_ | _da compilare_ |
+| Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | _da compilare_ | _da compilare_ |
+
+### Terrazzo
+
+In questa mappa il terrazzo resta sotto l'1% in tutte le prove. A parità di freddo, aumentare `fun_terrace` da 3 a 5 non cambia l'utilizzo. A parità di premio, ridurre `p_cold_terrace` da 0.4 a 0.1 lo porta da 0.2% a 0.9%. Non abbiamo prove per distinguere l'effetto della distanza da quello della finestra.
+
+| `p_cold_terrace` | `fun_terrace` = 3 | 4 | 5 |
+|---|---|---|---|
+| 0.4 | 0.2% | 0.2% | 0.2% |
+| 0.1 | 0.9% | 0.9% | 0.9% |
+
+### Presenza di Nicolas
+
+| `p_return` | Divano, media | Min | Max |
+|---|---|---|---|
+| 0.02 | 7.3% | 7.0% | 7.6% |
+| 0.1 | 9.2% | 9.0% | 9.5% |
+| 0.3 | 10.6% | 10.3% | 10.8% |
+| 0.5 | 10.7% | 10.4% | 10.9% |
+
+_Interpretazione da compilare._
 
 ## Conclusioni
 
