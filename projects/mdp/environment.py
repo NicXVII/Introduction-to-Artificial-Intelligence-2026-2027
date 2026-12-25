@@ -69,7 +69,7 @@ class CatWorld(gym.Env):
         p_return=0.1,
         p_leave=0.1,
         max_steps=200,
-        render_mode=None,
+        render_mode=None
     ):
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise ValueError(f"render_mode non valido: {render_mode}")
@@ -198,7 +198,7 @@ class CatWorld(gym.Env):
             #    p_decay fuori da terrazzo e finestra. Non cala se l'azione
             #    l'ha modificato.
             if WARMTH in effects:
-                p_cold = self.p_decay
+                p_cold = 0.0
             else:
                 p_cold = self.p_cold.get(self.cell_type[cell2], self.p_decay)
             for p_bars, bars2 in self._maybe_decrease(bar_outcomes, WARMTH, p_cold):
