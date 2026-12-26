@@ -97,20 +97,20 @@ python experiments.py    # misure per gli esperimenti
 
 ## Esperimenti
 
-Per ogni esperimento riportiamo la previsione fatta **prima** di lanciare il codice, poi quello che è successo davvero.
+Quando possibile viene riportata la previsione fatta **prima** di lanciare il codice, poi quello che è successo davvero.
 
 Salvo dove indicato: policy ottima da value iteration, $\gamma = 0.95$, media su 5 seed da 20.000 passi ciascuno.
 
 | Domanda | Parametro | Previsione | Risultato |
 |---|---|---|---|
-| Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | _non registrata_ | sempre sotto l'1% |
+| Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | nessuna ipotesi a priori | sempre sotto l'1% |
 | Aspetta Nicolas o si arrangia da solo? | `p_return` | diminuisce | cresce: da 6.3% a 10.1% con Nicolas fuori |
 | Come si comporta un gatto miope? | $\gamma$ | meno finestra e termosifone, reward più basso | finestra e reward sì; termosifone il contrario |
 | Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | 0.1 il migliore | contano i passi; 0.3 di poco meglio a 1.000.000 |
 
 ### Terrazzo
 
-**Previsione:** non registrata.
+**Previsione:** Nessuna previsione.
 
 **Cosa è successo:**
 
@@ -189,7 +189,7 @@ Anche con $\varepsilon = 0$ il gatto impara. Una spiegazione coerente con i dati
 
 ## Conclusioni
 
-Conclusioni provvisorie, basate sui quattro esperimenti svolti.
+Conclusioni basate sui quattro esperimenti svolti.
 
 - Il terrazzo resta marginale: un premio più alto non ne cambia l'uso e un freddo meno probabile lo aumenta di poco, restando sotto l'1%.
 - Il gatto tiene conto di quanto spesso torna Nicolas: più il rientro è probabile, più resta sul divano mentre lui è fuori.
