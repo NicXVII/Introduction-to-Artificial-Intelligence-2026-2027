@@ -1,13 +1,15 @@
 # CatWorld
 
-Un gatto vive in una casa 5×5 e deve gestire fame, sonno, noia e freddo. Il terrazzo è il posto più divertente fra quelli sempre disponibili, ma fa prendere freddo; le coccole valgono ancora di più, ma solo quando Nicolas è in casa.
+Ho preso il mio gatto e l'ho messo in una casa 5×5. Deve gestire fame, sonno, noia e freddo. Il terrazzo è il posto più divertente fra quelli sempre disponibili, ma fa prendere freddo. Le coccole valgono ancora di più, però servo io in casa: Nicolas sono io.
 
-Il problema è modellato come Markov Decision Process e risolto in due modi:
+Ho modellato il problema come Markov Decision Process e l'ho risolto in due modi:
 
-- **value iteration**, che conosce il modello e calcola la policy ottima
-- **Q-learning**, che non conosce il modello e impara provando
+- con **value iteration**, che conosce il modello e calcola la policy ottima
+- con il **Q-learning**, che il modello non lo conosce e impara provando
 
 Progetto 4 di Introduction to Artificial Intelligence, Università di Trieste, 2026/2027.
+
+Nicolas Diminich
 
 ## Il modello
 
@@ -26,6 +28,8 @@ C . W . R      C cuccia     R termosifone
 D . . . T      F ciotola    # muro
 F . . . G
 ```
+
+Nella prima versione ciotola e giochi erano scambiati e il gatto non usava quasi mai la parte sinistra della casa. Li ho invertiti e ho alzato il calo delle barre da 0.05 a 0.1.
 
 ### Azioni
 
@@ -46,6 +50,8 @@ Le barre restano sempre fra 0 e 5.
 
 ### Eventi casuali
 
+Senza questi eventi le barre resterebbero sempre piene e il gatto non avrebbe niente da fare.
+
 | Evento | Probabilità a ogni passo |
 |---|---|
 | sazietà, energia e divertimento calano di 1 (ognuna per conto suo, se l'azione non l'ha modificata) | 0.1 |
@@ -65,11 +71,11 @@ $$R(s,a,s') = \sum_{i=1}^{4} f(b'_i)$$
 |---|---|---|---|---|---|---|
 | $f(b)$ | -100 | -10 | -1 | +1 | +2 | +3 |
 
-Peggiora gradualmente, così il gatto si accorge del pericolo prima che una barra sia vuota.
+Ho scelto valori che peggiorano gradualmente, così il gatto si accorge del pericolo prima che una barra sia vuota.
 
 ### Orizzonte
 
-Il compito è continuo: non ci sono goal state né stati terminali. Il discount è $\gamma = 0.95$. Nelle demo gli episodi vengono troncati dopo 200 passi, nelle misure degli esperimenti dopo 20.000.
+Il compito è continuo: non ci sono goal state né stati terminali, il gatto deve solo continuare a stare bene. Uso $\gamma = 0.95$. Nelle demo tronco gli episodi dopo 200 passi, nelle misure degli esperimenti dopo 20.000.
 
 ## Installazione e uso
 
@@ -97,24 +103,24 @@ python experiments.py    # misure per gli esperimenti
 
 ## Esperimenti
 
-Quando possibile viene riportata la previsione fatta **prima** di lanciare il codice, poi quello che è successo davvero.
+Per ogni esperimento, tranne il terrazzo, ho scritto cosa mi aspettavo **prima** di lanciare il codice. Sotto c'è quello che è successo davvero, anche quando avevo torto.
 
 Salvo dove indicato: policy ottima da value iteration, $\gamma = 0.95$, media su 5 seed da 20.000 passi ciascuno.
 
 | Domanda | Parametro | Previsione | Risultato |
 |---|---|---|---|
-| Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | nessuna ipotesi a priori | sempre sotto l'1% |
+| Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | nessuna | sempre sotto l'1% |
 | Aspetta Nicolas o si arrangia da solo? | `p_return` | diminuisce | cresce: da 6.3% a 10.1% con Nicolas fuori |
 | Come si comporta un gatto miope? | $\gamma$ | meno finestra e termosifone, reward più basso | finestra e reward sì; termosifone il contrario |
 | Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | 0.1 il migliore | contano i passi; 0.3 di poco meglio a 1.000.000 |
 
 ### Terrazzo
 
-**Previsione:** Nessuna previsione.
+**Cosa mi aspettavo:** qui non avevo scritto una previsione.
 
 **Cosa è successo:**
 
-In questa mappa il terrazzo resta sotto l'1% in tutte le prove. A parità di freddo, aumentare `fun_terrace` da 3 a 5 non cambia l'utilizzo. A parità di premio, ridurre `p_cold_terrace` da 0.4 a 0.1 lo porta da 0.2% a 0.9%. Non abbiamo prove per distinguere l'effetto della distanza da quello della finestra.
+Il gatto snobba il terrazzo: resta sotto l'1% del tempo in tutte le prove. Ho provato ad alzare il divertimento da 3 a 5 e non è cambiato niente. Abbassando la probabilità di prendere freddo da 0.4 a 0.1 si passa da 0.2% a 0.9%, che è comunque pochissimo. Può dipendere dalla distanza o dal fatto che la finestra fa già divertire abbastanza: con queste prove non so distinguere le due cose.
 
 | `p_cold_terrace` | `fun_terrace` = 3 | 4 | 5 |
 |---|---|---|---|
@@ -123,9 +129,9 @@ In questa mappa il terrazzo resta sotto l'1% in tutte le prove. A parità di fre
 
 ### Presenza di Nicolas
 
-**Previsione:** «se il gatto aspetta e Nicolas torna più spesso, la percentuale con Nicolas fuori diminuirà». Fatta dopo una prima misura che non separava i due casi.
+**Cosa mi aspettavo:** se il gatto mi aspetta e io torno più spesso, il tempo sul divano mentre sono fuori diminuisce. L'ho scritto dopo una prima misura che non separava i due casi.
 
-**Cosa è successo:** smentita, la percentuale aumenta. Aspettare conviene di più quando Nicolas torna presto.
+**Cosa è successo:** il contrario, la percentuale aumenta. Se torno presto, aspettarmi gli conviene di più.
 
 Percentuale di passi sul divano, separando Nicolas fuori e in casa (20 seed da 20.000 passi, media ± 2 errori standard).
 
@@ -137,13 +143,13 @@ Percentuale di passi sul divano, separando Nicolas fuori e in casa (20 seed da 2
 | 0.3 | 9.41% ± 0.24 | 10.92% ± 0.11 |
 | 0.5 | 10.08% ± 0.21 | 10.92% ± 0.12 |
 
-Con `p_return` = 0 Nicolas non rientra, quindi il 6.32% è il solo passaggio verso la ciotola. Con Nicolas fuori la percentuale cresce fino al 10.08%: il gatto lo aspetta di più quando torna prima. Con Nicolas in casa, da `p_return` = 0.1 la percentuale resta quasi invariata (da 10.83% a 10.92%).
+Con `p_return` = 0 non torno mai, quindi aspettarmi è inutile: quel 6.32% è il gatto che passa dal divano per andare alla ciotola. Tutto quello che sta sopra lo interpreto come attesa, e arriva al 10.08%. Quando sono in casa, invece, da `p_return` = 0.1 in poi la percentuale resta quasi uguale (da 10.83% a 10.92%).
 
-La prima misura contava insieme passaggio, attesa e coccole: per distinguerli è servito separare i due casi e aggiungere il controllo con `p_return` = 0.
+All'inizio contavo insieme passaggio, attesa e coccole, e il risultato non si capiva. Ho dovuto separare i due casi e aggiungere la prova con `p_return` = 0.
 
 ### Il gatto miope
 
-**Previsione:** prima idea, «userà i posti più vicini al punto di partenza, oppure quelli con più reward compatibili vicini fra loro». Poi precisata: meno tempo a finestra e termosifone, difficilmente andrà in alto a destra, reward medio più basso.
+**Cosa mi aspettavo:** la mia prima idea era che usasse i posti più vicini al punto di partenza, oppure quelli con più reward compatibili vicini fra loro. Poi l'ho precisata: meno tempo a finestra e termosifone, difficilmente in alto a destra, reward medio più basso.
 
 **Cosa è successo** ($\gamma$ da 0.95 a 0.5):
 
@@ -154,9 +160,9 @@ La prima misura contava insieme passaggio, attesa e coccole: per distinguerli è
 | Difficilmente in alto a destra | lì c'è il termosifone | smentita |
 | Reward medio più basso | 3.38 → -20.37 | confermata |
 
-Il punto di partenza non conta: $\gamma$ sconta a partire dallo stato in cui il gatto si trova a ogni passo.
+Due su quattro. Sbagliavo anche sul punto di partenza, che non conta: $\gamma$ sconta a partire da dove si trova il gatto in quel momento.
 
-Variando $\gamma$ (10 seed da 20.000 passi, media ± 2 errori standard). Le prime quattro colonne sono percentuali di passi; il reward è la media per passo, non scontata.
+Risultati al variare di $\gamma$ (10 seed da 20.000 passi, media ± 2 errori standard). Le prime quattro colonne sono percentuali di passi; il reward è la media per passo, non scontata.
 
 | $\gamma$ | Termosifone | Ciotola | Finestra | Sazietà a 0 | Reward |
 |---|---|---|---|---|---|
@@ -165,17 +171,19 @@ Variando $\gamma$ (10 seed da 20.000 passi, media ± 2 errori standard). Le prim
 | 0.95 | 17.88 ± 0.37 | 12.88 ± 0.16 | 12.04 ± 0.09 | 1.75 ± 0.16 | 3.38 ± 0.30 |
 | 0.99 | 16.96 ± 0.22 | 13.09 ± 0.07 | 11.87 ± 0.13 | 1.91 ± 0.27 | 3.23 ± 0.26 |
 
-Con $\gamma = 0.5$ il gatto passa il 38.65% del tempo al termosifone, contro il 17.88% con $\gamma = 0.95$: lì una sola azione ricarica due barre, energia e calore, ed è l'unica fonte di calore. Dal termosifone la ciotola dista 8 passi, e una penalità di $-100$ vista da lì pesa circa $0.39$ con $\gamma = 0.5$ e $66$ con $\gamma = 0.95$. La sazietà resta a 0 per il 17.75% del tempo (contro l'1.75%) e il reward medio scende da 3.38 a -20.37.
+Sul termosifone ho sbagliato perché guardavo solo la distanza. Lì una sola azione ricarica due barre, energia e calore, ed è l'unico posto dove il gatto si scalda. Con $\gamma = 0.5$ ci passa il 38.65% del tempo, contro il 17.88% con $\gamma = 0.95$.
 
-Il tempo alla ciotola però non diminuisce (16.28% contro 12.88%), quindi il gatto miope ci va ancora. Un'interpretazione possibile è che ci vada troppo tardi; non l'abbiamo verificato.
+La fame futura, invece, per lui conta poco. La ciotola è a 8 passi dal termosifone, e una penalità di $-100$ vista da lì pesa circa $0.39$ con $\gamma = 0.5$ e $66$ con $\gamma = 0.95$. Risultato: sazietà a 0 per il 17.75% del tempo (contro l'1.75%) e reward medio da 3.38 a -20.37.
 
-Il reward con $\gamma = 0.8$ è più basso che con 0.95. Fra 0.95 e 0.99 gli intervalli si sovrappongono, quindi non possiamo dire quale sia migliore.
+Però alla ciotola ci sta di più, non di meno (16.28% contro 12.88%). Forse ci va troppo tardi, ma non l'ho verificato.
+
+Con $\gamma = 0.8$ il reward è più basso che con 0.95. Fra 0.95 e 0.99 gli intervalli si sovrappongono, quindi non posso dire quale sia migliore.
 
 ### Q-learning ed esplorazione
 
-**Previsione:** $\varepsilon = 0.1$ dovrebbe essere il migliore, 0.3 forse è troppo alto; con $\varepsilon = 0$ il gatto seguirebbe solo ciò che già conosce, senza deviare.
+**Cosa mi aspettavo:** $\varepsilon = 0.1$ il migliore, 0.3 forse troppo alto. Con $\varepsilon = 0$ pensavo che il gatto seguisse solo quello che conosce già, senza mai deviare.
 
-**Cosa è successo:** score con barre corte ($L = 2$, 3.564 stati), media ± 2 errori standard su 5 seed. 0 = azioni a caso, 100 = policy ottima.
+**Cosa è successo:** ho usato barre corte ($L = 2$, 3.564 stati) per avere tempi ragionevoli. La tabella riporta lo score, media ± 2 errori standard su 5 seed. 0 = azioni a caso, 100 = policy ottima.
 
 | Passi | $\varepsilon = 0$ | $\varepsilon = 0.1$ | $\varepsilon = 0.3$ |
 |---|---|---|---|
@@ -183,20 +191,18 @@ Il reward con $\gamma = 0.8$ è più basso che con 0.95. Fra 0.95 e 0.99 gli int
 | 300.000 | 39.2 ± 2.7 | 41.0 ± 1.3 | 40.7 ± 1.9 |
 | 1.000.000 | 57.7 ± 2.6 | 59.0 ± 1.0 | 61.2 ± 1.0 |
 
-Il numero di passi conta molto più di $\varepsilon$. La previsione su $\varepsilon = 0.1$ non è confermata: fino a 300.000 passi i tre valori sono indistinguibili, e a 1.000.000 il valore 0.3 ha solo un piccolo vantaggio. A 1.000.000 di passi lo score è ancora lontano da 100.
+Contano molto di più i passi che $\varepsilon$. La mia previsione su 0.1 non è confermata: fino a 300.000 passi i tre valori sono indistinguibili, e a 1.000.000 lo 0.3 ha solo un piccolo vantaggio. Anche lì lo score è ancora lontano da 100.
 
-Anche con $\varepsilon = 0$ il gatto impara. Una spiegazione coerente con i dati è l'*optimistic initialization*: la Q-table parte da 0 e il reward è spesso negativo, quindi le azioni mai provate sembrano migliori di quelle deludenti. Aiutano anche le partenze da stati casuali. Non abbiamo verificato quanto pesi ciascuna delle due cose.
+Con $\varepsilon = 0$ il gatto impara lo stesso. Una spiegazione possibile è l'*optimistic initialization*: la Q-table parte da 0 e il reward è spesso negativo, quindi un'azione mai provata sembra migliore di una che ha già deluso, e il gatto la prova. Aiuta anche il fatto che parte da stati casuali. Non ho verificato quanto pesi ciascuna delle due cose.
 
 ## Conclusioni
 
-Conclusioni basate sui quattro esperimenti svolti.
+- Il terrazzo non convince il gatto: più divertimento non cambia niente, meno freddo aiuta poco.
+- Il gatto tiene conto di quanto spesso torno: più è probabile che rientri, più mi aspetta sul divano.
+- Un gatto miope ($\gamma = 0.5$) si piazza al termosifone, resta spesso a stomaco vuoto e ottiene un reward molto più basso.
+- Per il Q-learning, in questo ambiente, conta molto più l'esperienza di $\varepsilon$.
 
-- Il terrazzo resta marginale: un premio più alto non ne cambia l'uso e un freddo meno probabile lo aumenta di poco, restando sotto l'1%.
-- Il gatto tiene conto di quanto spesso torna Nicolas: più il rientro è probabile, più resta sul divano mentre lui è fuori.
-- Un gatto miope ($\gamma = 0.5$) si concentra sul termosifone, resta molto più spesso a stomaco vuoto e ottiene un reward molto più basso.
-- Per il Q-learning, in questo ambiente, la quantità di esperienza conta molto più di $\varepsilon$.
-
-Limiti: i risultati valgono per questa mappa e questi parametri; l'attesa è dedotta dall'eccesso rispetto al solo passaggio, non osservata direttamente.
+I risultati valgono per questa mappa e questi parametri. Che il gatto mi aspetti lo deduco dal tempo in più sul divano rispetto al solo passaggio, non lo misuro direttamente.
 
 ## Riferimenti
 
