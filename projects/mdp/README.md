@@ -107,7 +107,7 @@ Salvo dove indicato: policy ottima da value iteration, $\gamma = 0.95$, media su
 | Con una penalità più alta diventa più prudente? | $f(0)$ | _da compilare_ | _da compilare_ |
 | Aspetta Nicolas o si arrangia da solo? | `p_return` | diminuisce | cresce: da 6.3% a 10.1% con Nicolas fuori |
 | Come si comporta un gatto miope? | $\gamma$ | meno finestra e termosifone, reward più basso | finestra e reward sì; termosifone il contrario |
-| Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | 0.1 il migliore | _da compilare_ |
+| Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | 0.1 il migliore | contano i passi; 0.3 di poco meglio a 1.000.000 |
 
 ### Terrazzo
 
@@ -176,15 +176,26 @@ Il reward con $\gamma = 0.8$ è più basso che con 0.95. Fra 0.95 e 0.99 gli int
 
 **Previsione:** $\varepsilon = 0.1$ dovrebbe essere il migliore, 0.3 forse è troppo alto; con $\varepsilon = 0$ il gatto seguirebbe solo ciò che già conosce, senza deviare.
 
-**Cosa è successo:** _da compilare._
+**Cosa è successo:** score con barre corte ($L = 2$, 3.564 stati), media ± 2 errori standard su 5 seed. 0 = azioni a caso, 100 = policy ottima.
+
+| Passi | $\varepsilon = 0$ | $\varepsilon = 0.1$ | $\varepsilon = 0.3$ |
+|---|---|---|---|
+| 100.000 | 23.7 ± 1.6 | 24.1 ± 2.3 | 25.3 ± 1.2 |
+| 300.000 | 39.2 ± 2.7 | 41.0 ± 1.3 | 40.7 ± 1.9 |
+| 1.000.000 | 57.7 ± 2.6 | 59.0 ± 1.0 | 61.2 ± 1.0 |
+
+Il numero di passi conta molto più di $\varepsilon$. La previsione su $\varepsilon = 0.1$ non è confermata: fino a 300.000 passi i tre valori sono indistinguibili, e a 1.000.000 il valore 0.3 ha solo un piccolo vantaggio. A 1.000.000 di passi lo score è ancora lontano da 100.
+
+Anche con $\varepsilon = 0$ il gatto impara. Una spiegazione coerente con i dati è l'*optimistic initialization*: la Q-table parte da 0 e il reward è spesso negativo, quindi le azioni mai provate sembrano migliori di quelle deludenti. Aiutano anche le partenze da stati casuali. Non abbiamo verificato quanto pesi ciascuna delle due cose.
 
 ## Conclusioni
 
-Conclusioni provvisorie, basate sui tre esperimenti svolti.
+Conclusioni provvisorie, basate sui quattro esperimenti svolti.
 
 - Il terrazzo resta marginale: un premio più alto non ne cambia l'uso e un freddo meno probabile lo aumenta di poco, restando sotto l'1%.
 - Il gatto tiene conto di quanto spesso torna Nicolas: più il rientro è probabile, più resta sul divano mentre lui è fuori.
 - Un gatto miope ($\gamma = 0.5$) si concentra sul termosifone, resta molto più spesso a stomaco vuoto e ottiene un reward molto più basso.
+- Per il Q-learning, in questo ambiente, la quantità di esperienza conta molto più di $\varepsilon$.
 
 Limiti: i risultati valgono per questa mappa e questi parametri; l'attesa è dedotta dall'eccesso rispetto al solo passaggio, non osservata direttamente.
 
