@@ -128,6 +128,8 @@ Mappa scambiata con la finestra in alto al centro, calo delle barre 0.1, L = 5. 
 ## Prossimi passi
 
 - [ ] Provare il terrazzo con `p_cold_terrace = 0.1`, per capire se a frenarlo è il freddo o la distanza
+
+
 - [ ] Rifare le tabelle 2-4 con il codice definitivo e almeno 5 seed
 - [ ] Esperimenti sui parametri: terrazzo, penalità a barra vuota, presenza di Nicolas, $\gamma$
 - [ ] Curva di apprendimento del Q-learning con $\varepsilon$ = 0, 0.1 e 0.3

@@ -45,7 +45,7 @@ env = environment.CatWorld(max_steps=20_000)
           f"(min {min(d):.1f}, max {max(d):.1f})")"""
           
           
-for ritorno in (0.0, 0.02, 0.1, 0.3, 0.5):
+"""for ritorno in (0.0, 0.02, 0.1, 0.3, 0.5):
     env = environment.CatWorld(max_steps=20_000, p_return=ritorno)
     risultati = misura_divano(env, seeds=range(20))
     riga = f"p_return={ritorno}:"
@@ -55,4 +55,29 @@ for ritorno in (0.0, 0.02, 0.1, 0.3, 0.5):
         v = [r[casa] for r in risultati]
         errore = 2 * stdev(v) / len(v) ** 0.5
         riga += f"  {nome} {mean(v):.2f}% ± {errore:.2f}"
-    print(riga)
+    print(riga)"""
+def misura_gamma(env, gamma, seeds, passi=20_000):
+    _, policy = value_iteration(Model(env), gamma=gamma)
+    risultati = []
+    for seed in seeds:
+        s, _ = env.reset(seed=seed)
+        conta, totale = Counter(), 0.0
+        for _ in range(passi):
+            s, r, *_ = env.step(policy[s])
+            cella, cibo, *_ = env.decode(s)
+            conta[env.cell_type[cella]] += 1
+            conta["senza_cibo"] += cibo == 0
+            totale += r
+        riga = {k: 100 * n / passi for k, n in conta.items()}
+        riga["reward"] = totale / passi
+        risultati.append(riga)
+    return risultati
+
+for gamma in (0.5, 0.8, 0.95, 0.99):
+    env = environment.CatWorld(max_steps=20_000)
+    risultati = misura_gamma(env, gamma, seeds=range(10))
+    print(f"\ngamma={gamma}")
+    for k in ("F", "D", "C", "G", "W", "R", "T", "senza_cibo", "reward"):
+        v = [r.get(k, 0) for r in risultati]
+        errore = 2 * stdev(v) / len(v) ** 0.5
+        print(f"  {k:10} {mean(v):6.2f} ± {errore:.2f}")

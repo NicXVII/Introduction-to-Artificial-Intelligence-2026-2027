@@ -104,7 +104,7 @@ Salvo dove indicato: policy ottima da value iteration, $\gamma = 0.95$, media su
 | Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | _non registrata_ | sempre sotto l'1% |
 | Con una penalità più alta diventa più prudente? | $f(0)$ | _da compilare_ | _da compilare_ |
 | Aspetta Nicolas o si arrangia da solo? | `p_return` | diminuisce | cresce: da 6.3% a 10.1% con Nicolas fuori |
-| Come si comporta un gatto miope? | $\gamma$ | _da compilare_ | _da compilare_ |
+| Come si comporta un gatto miope? | $\gamma$ | meno finestra e termosifone, reward più basso | finestra e reward sì; termosifone il contrario |
 | Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | _da compilare_ | _da compilare_ |
 
 ### Terrazzo
@@ -132,12 +132,30 @@ Con `p_return` = 0 Nicolas non rientra, quindi il 6.32% è il solo passaggio ver
 
 La prima misura contava insieme passaggio, attesa e coccole: per distinguerli è servito separare i due casi e aggiungere il controllo con `p_return` = 0.
 
+### Il gatto miope
+
+Variando $\gamma$ (10 seed da 20.000 passi, media ± 2 errori standard). Le prime quattro colonne sono percentuali di passi; il reward è la media per passo, non scontata.
+
+| $\gamma$ | Termosifone | Ciotola | Finestra | Sazietà a 0 | Reward |
+|---|---|---|---|---|---|
+| 0.5 | 38.65 ± 0.78 | 16.28 ± 0.45 | 8.06 ± 0.08 | 17.75 ± 0.69 | -20.37 ± 0.68 |
+| 0.8 | 21.27 ± 0.41 | 13.09 ± 0.14 | 11.18 ± 0.12 | 2.27 ± 0.28 | 2.04 ± 0.50 |
+| 0.95 | 17.88 ± 0.37 | 12.88 ± 0.16 | 12.04 ± 0.09 | 1.75 ± 0.16 | 3.38 ± 0.30 |
+| 0.99 | 16.96 ± 0.22 | 13.09 ± 0.07 | 11.87 ± 0.13 | 1.91 ± 0.27 | 3.23 ± 0.26 |
+
+Con $\gamma = 0.5$ il gatto passa il 38.65% del tempo al termosifone, contro il 17.88% con $\gamma = 0.95$: lì una sola azione ricarica due barre, energia e calore, ed è l'unica fonte di calore. Dal termosifone la ciotola dista 8 passi, e una penalità di $-100$ vista da lì pesa circa $0.39$ con $\gamma = 0.5$ e $66$ con $\gamma = 0.95$. La sazietà resta a 0 per il 17.75% del tempo (contro l'1.75%) e il reward medio scende da 3.38 a -20.37.
+
+Il tempo alla ciotola però non diminuisce (16.28% contro 12.88%), quindi il gatto miope ci va ancora. Un'interpretazione possibile è che ci vada troppo tardi; non l'abbiamo verificato.
+
+Il reward con $\gamma = 0.8$ è più basso che con 0.95. Fra 0.95 e 0.99 gli intervalli si sovrappongono, quindi non possiamo dire quale sia migliore.
+
 ## Conclusioni
 
-Conclusioni provvisorie, basate sui due esperimenti svolti.
+Conclusioni provvisorie, basate sui tre esperimenti svolti.
 
 - Il terrazzo resta marginale: un premio più alto non ne cambia l'uso e un freddo meno probabile lo aumenta di poco, restando sotto l'1%.
 - Il gatto tiene conto di quanto spesso torna Nicolas: più il rientro è probabile, più resta sul divano mentre lui è fuori.
+- Un gatto miope ($\gamma = 0.5$) si concentra sul termosifone, resta molto più spesso a stomaco vuoto e ottiene un reward molto più basso.
 
 Limiti: i risultati valgono per questa mappa e questi parametri; l'attesa è dedotta dall'eccesso rispetto al solo passaggio, non osservata direttamente.
 
