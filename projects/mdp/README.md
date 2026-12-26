@@ -104,7 +104,6 @@ Salvo dove indicato: policy ottima da value iteration, $\gamma = 0.95$, media su
 | Domanda | Parametro | Previsione | Risultato |
 |---|---|---|---|
 | Quando smette di uscire sul terrazzo? | `p_cold_terrace`, `fun_terrace` | _non registrata_ | sempre sotto l'1% |
-| Con una penalità più alta diventa più prudente? | $f(0)$ | _da compilare_ | _da compilare_ |
 | Aspetta Nicolas o si arrangia da solo? | `p_return` | diminuisce | cresce: da 6.3% a 10.1% con Nicolas fuori |
 | Come si comporta un gatto miope? | $\gamma$ | meno finestra e termosifone, reward più basso | finestra e reward sì; termosifone il contrario |
 | Quanta esperienza serve al Q-learning? | $\varepsilon$, numero di passi | 0.1 il migliore | contano i passi; 0.3 di poco meglio a 1.000.000 |

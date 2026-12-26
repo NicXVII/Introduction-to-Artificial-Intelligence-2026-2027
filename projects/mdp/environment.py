@@ -34,7 +34,10 @@ WALL_COLOR = (65, 68, 75)
 GRID_COLOR = (155, 155, 155)
 TEXT_COLOR = (245, 245, 245)
 LABEL_COLOR = (60, 60, 60)
-CAT_COLOR = (235, 145, 60)
+CAT_COLOR = (25, 25, 25)
+CAT_EYE_COLOR = (245, 205, 60)
+CAT_WHISKER_COLOR = (170, 170, 170)
+CAT_NOSE_COLOR = (230, 140, 150)
 BAR_COLORS = [(230, 165, 70), (110, 170, 235), (190, 130, 225), (225, 95, 80)]
 PLACES = {
     ".": ("", (235, 235, 235)),
@@ -321,10 +324,10 @@ class CatWorld(gym.Env):
             pygame.draw.polygon(canvas, CAT_COLOR, ear)
         pygame.draw.circle(canvas, CAT_COLOR, (x, y), 27)
         for side in (-1, 1):
-            pygame.draw.circle(canvas, LABEL_COLOR, (x + side * 10, y - 4), 4)
+            pygame.draw.circle(canvas, CAT_EYE_COLOR, (x + side * 10, y - 4), 4)
             for dy in (6, 12):
-                pygame.draw.line(canvas, LABEL_COLOR, (x + side * 11, y + 8), (x + side * 32, y + dy))
-        pygame.draw.circle(canvas, LABEL_COLOR, (x, y + 7), 3)
+                pygame.draw.line(canvas, CAT_WHISKER_COLOR, (x + side * 11, y + 8), (x + side * 32, y + dy))
+        pygame.draw.circle(canvas, CAT_NOSE_COLOR, (x, y + 7), 3)
 
     def _draw_panel(self, canvas):
         _, *bars, nicolas = self.decode(self.state)
